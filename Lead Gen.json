@@ -1,0 +1,201 @@
+{
+  "name": "Lead Gen",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "c0f86be1-efb5-4dda-8eda-e360c6ed565a",
+      "name": "When clicking ‘Execute workflow’",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "actorId": {
+          "__rl": true,
+          "value": "nwua9Gu5YrADL7ZDj",
+          "mode": "list",
+          "cachedResultName": "Google Maps Scraper (compass/crawler-google-places)",
+          "cachedResultUrl": "https://console.apify.com/actors/nwua9Gu5YrADL7ZDj/input"
+        },
+        "customBody": "{\n  \"searchStringsArray\": [\n    \"restaurants in Colombo, Sri Lanka\"\n  ],\n  \"maxCrawledPlacesPerSearch\": 10\n}",
+        "timeout": {},
+        "maxTotalChargeUsd": {}
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "58c9ac14-577d-45af-8bc6-f1dfc0ac0803",
+      "name": "Run an Actor",
+      "alwaysOutputData": true,
+      "credentials": {
+        "apifyApi": {
+          "id": "y12NTDreL5iyZ7AB",
+          "name": "Apify account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Datasets",
+        "datasetId": "={{ $json.defaultDatasetId }}",
+        "offset": {},
+        "options": {}
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        416,
+        0
+      ],
+      "id": "f186cd88-f4b1-41bd-a5f3-cee0912189b5",
+      "name": "Get dataset items",
+      "alwaysOutputData": true,
+      "credentials": {
+        "apifyApi": {
+          "id": "y12NTDreL5iyZ7AB",
+          "name": "Apify account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n  const data = item.json;\n\n  // Clean website\nlet website = data.website?.trim() || null;\n\nif (website) {\n  // Extract URL from Markdown: [text](https://example.com)\n  const markdownMatch = website.match(/\\]\\((https?:\\/\\/[^)]+)\\)/);\n\n  if (markdownMatch) {\n    website = markdownMatch[1];\n  }\n\n  // Remove surrounding brackets if any remain\n  website = website.replace(/^\\[|\\]$/g, '');\n}\n\n  // Basic phone normalization\n  let phone = data.phoneUnformatted || data.phone || null;\n\n  if (phone) {\n    phone = phone.replace(/[^\\d+]/g, '');\n  }\n\n  // Determine whether the lead has a website\n  const hasWebsite = !!website;\n\n  // Use address/neighborhood as additional location context\n  const locationText = [\n    data.address,\n    data.neighborhood,\n    data.city\n  ]\n    .filter(Boolean)\n    .join(' ')\n    .toLowerCase();\n\nconst appearsInColombo = locationText.includes('colombo');\n\n// Determine city using location evidence\nconst city = appearsInColombo\n  ? 'Colombo'\n  : (data.city?.trim() || null);\n\n  return {\n    json: {\n      business_name: data.title?.trim() || null,\n\n      category: data.categoryName?.trim() || null,\n\n      address: data.address?.trim() || null,\n\n      neighborhood: data.neighborhood?.trim() || null,\n\n      city: city,\n\n      postal_code: data.postalCode?.trim() || null,\n\n      country_code: data.countryCode?.trim() || null,\n\n      website: website,\n\n      phone: phone,\n\n      latitude: data.location?.lat ?? null,\n\n      longitude: data.location?.lng ?? null,\n\n      place_id: data.placeId?.trim() || null,\n\n      status: \"New\",\n\n      source: \"Google Maps\"\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        0
+      ],
+      "id": "cc9aedb9-6dfd-49e2-9bf1-a9c06dc5296d",
+      "name": "Code in JavaScript",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://regrekrifiyflhxbjzps.supabase.co/rest/v1/leads",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "on_conflict",
+              "value": "place_id"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "e04c2e6f-449e-4c0c-aefa-bd8d4b851769"
+            },
+            {
+              "name": "Content-Type\t",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "resolution=ignore-duplicates,return=minimal"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        816,
+        0
+      ],
+      "id": "bdc3031e-6e4c-434b-b262-52553dc48ab8",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "gTTdoZLafQMZBLlA",
+          "name": "Header Auth account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Run an Actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run an Actor": {
+      "main": [
+        [
+          {
+            "node": "Get dataset items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get dataset items": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "35b1adec-a35c-4511-958b-8b6e3b2e3a49",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "05ec0bdeeb019f15eaf0a3e8edcad63711e19c605bcdd37d1b528a0c80648cf6"
+  },
+  "nodeGroups": [],
+  "id": "QxklYZqFdDAuWypK",
+  "tags": []
+}
